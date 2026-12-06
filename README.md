@@ -398,6 +398,10 @@ Diese bitte unter **Einstellungen → Dashboards → Ressourcen** entfernen. Die
 
 Gefällt dir das Projekt?
 
+**Lass dich mitzählen:** Schalte in Home Assistant unter **Einstellungen → System → Analysen** die **Nutzungsstatistik** ein.<br>
+Dann zählt Home Assistant deine Installation anonym auf [analytics.home-assistant.io](https://analytics.home-assistant.io) mit –<br>
+so sehe ich, wie viele den Abfahrtsmonitor nutzen. Und über einen ⭐ auf GitHub freue ich mich auch.
+
 [!["Buy Me A Coffee"](https://www.buymeacoffee.com/assets/img/custom_images/orange_img.png)](https://www.buymeacoffee.com/irmscher)
 
 </div>
