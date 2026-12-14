@@ -815,7 +815,7 @@ class LinzMonitorCombined extends HTMLElement {
     combined.sort((a, b) => getSortTime(a) - getSortTime(b));
 
     // ROUTING
-    const layout = this._config.layout || "maxi";
+    const layout = this._demo ? "stele" : (this._config.layout || "maxi");   // Vorschau immer als Säule
     if (layout === "mini") {
         this._renderMini(state, combined);
     } else if (layout === "midi") {
