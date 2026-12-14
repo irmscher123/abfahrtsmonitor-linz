@@ -8,7 +8,7 @@ from homeassistant.helpers import config_validation as cv
 
 DOMAIN = "linz_ag_monitor"
 PLATFORMS = ["sensor"]
-VERSION = "3.0.1"
+VERSION = "3.0.2"
 
 URL_BASE = "/linz_ag_monitor"
 CARD_FILE = "linz-linien-combined.js"
