@@ -754,14 +754,10 @@ class LinzMonitorCombined extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
-    if (!this._config.entity || !hass.states[this._config.entity]) {
-      if (!this.querySelector("ha-card")) {
-        this.innerHTML = `<ha-card style="padding:20px;color:white;background:var(--ha-card-background,var(--card-background-color,#1c1c1c));">Bitte Haltestelle auswählen.</ha-card>`;
-      }
-      return;
-    }
-
-    const state = hass.states[this._config.entity];
+    // Noch keine (gültige) Haltestelle gewählt: Vorschau mit Beispieldaten im gewählten Design statt leerer Karte
+    const realState = this._config.entity ? hass.states[this._config.entity] : null;
+    this._demo = !realState;
+    const state = realState || this._demoState();
     // Home Assistant meldet jede Zustandsänderung im ganzen Haus. Hat sich weder die Haltestelle
     // noch die gewählte Temperatur-Entität noch die Einstellung geändert, gibt es nichts zu tun.
     const extra = this._config.stele_temp_entity ? hass.states[this._config.stele_temp_entity] : null;
@@ -819,7 +815,7 @@ class LinzMonitorCombined extends HTMLElement {
     combined.sort((a, b) => getSortTime(a) - getSortTime(b));
 
     // ROUTING
-    const layout = this._config.layout || "maxi";
+    const layout = this._demo ? "stele" : (this._config.layout || "maxi");   // Vorschau immer als Säule
     if (layout === "mini") {
         this._renderMini(state, combined);
     } else if (layout === "midi") {
@@ -832,6 +828,34 @@ class LinzMonitorCombined extends HTMLElement {
     } else {
         this._renderMaxi(state, combined);
     }
+    this._markDemo();
+  }
+
+  /* Beispieldaten für die Vorschau (alle 60 s neu, damit die Uhrzeiten stimmen) */
+  _demoState() {
+    const now = Date.now();
+    if (this._demoObj && now - this._demoAt < 60000) return this._demoObj;
+    const t = (min) => { const d = new Date(now + min * 60000); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+    const dep = (line, direction, countdown, extra = {}) => Object.assign({ line, direction, countdown, scheduled: t(countdown - (extra.delay || 0)), delay: 0, infos: "", cancelled: false }, extra);
+    this._demoAt = now;
+    this._demoObj = { state: "7", attributes: {
+      stop_name: "Hauptbahnhof", temperature: 4.5,
+      departureList: [
+        dep("1", "Auwiesen", 0), dep("3", "Trauner Kreuzung", 2), dep("27", "Chemiepark", 5, { delay: 2 }),
+        dep("41", "Baintwiese", 8), dep("12", "Karlhof", 12, { infos: "Umleitung wegen Bauarbeiten" }),
+        dep("2", "solarCity", 15), dep("45", "Stadion", 19) ] } };
+    return this._demoObj;
+  }
+
+  /* Hinweis "Beispiel" über der Vorschau ein- bzw. ausblenden */
+  _markDemo() {
+    const card = this.querySelector("ha-card");
+    if (!card) return;
+    let tag = card.querySelector(":scope > .lm-demo");
+    if (!this._demo) { if (tag) tag.remove(); return; }
+    if (tag) return;
+    // eigene Zeile über der Vorschau (überdeckt nichts), in der Akzentfarbe von Home Assistant
+    card.insertAdjacentHTML("afterbegin", `<div class="lm-demo" style="background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);font:600 13px/1.3 Arial,sans-serif;padding:6px 12px;text-align:center;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0;">Beispiel – bitte im Editor eine Haltestelle wählen</div>`);
   }
 
   /* Einmal pro Sekunde neu berechnen, auch ohne neue Daten: Countdown, Wechsel Ziel/Hinweis (Mini, Midi)
@@ -1981,7 +2005,7 @@ class LinzMonitorCombined extends HTMLElement {
     const sel = this._config.stele_temp_entity || "";
     if (sel === "none" || !this._hass) return "";
     const id = sel || this._config.entity;
-    const st = id && this._hass.states[id];
+    const st = (!sel && this._demo) ? this._demoState() : (id && this._hass.states[id]);
     if (!st) return "";
     const a = st.attributes || {};
     const val = !sel ? a.temperature : (id.startsWith("weather.") ? a.temperature : parseFloat(st.state));
