@@ -1,9 +1,17 @@
 {
   "config": {
     "step": {
-      "user": {
+      "pick": {
         "title": "Abfahrtsmonitor Linz – Haltestelle",
-        "description": "Wie moechtest du nach deiner Haltestelle suchen?",
+        "description": "Tippe einfach los – die Liste zeigt sofort nur passende Haltestellen. Nicht dabei? Gib den Namen ein und bestätige, dann wird bei der LINZ AG gesucht.",
+        "data": {
+          "stop": "Haltestelle",
+          "map": "Stattdessen auf der Karte suchen"
+        }
+      },
+      "search_menu": {
+        "title": "Abfahrtsmonitor Linz – Haltestelle suchen",
+        "description": "Die Liste aller Haltestellen konnte gerade nicht geladen werden. Wie möchtest du suchen?",
         "menu_options": {
           "text_search": "Suche nach Name (Text)",
           "map_search": "Suche auf der Karte (Umkreis)"
@@ -33,7 +41,8 @@
     },
     "error": {
       "cannot_connect": "Verbindung zur Linz AG fehlgeschlagen.",
-      "no_stops_found": "Es wurden keine Haltestellen gefunden."
+      "no_stops_found": "Es wurden keine Haltestellen gefunden.",
+      "no_stop_selected": "Bitte eine Haltestelle auswählen."
     },
     "abort": {
       "already_configured": "Diese Haltestelle ist bereits konfiguriert."

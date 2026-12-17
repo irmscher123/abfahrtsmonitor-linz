@@ -852,10 +852,14 @@ class LinzMonitorCombined extends HTMLElement {
     const card = this.querySelector("ha-card");
     if (!card) return;
     let tag = card.querySelector(":scope > .lm-demo");
-    if (!this._demo) { if (tag) tag.remove(); return; }
+    if (!this._demo) { if (tag) tag.remove(); card.style.maxWidth = ""; card.style.margin = ""; return; }
+    // Bei den anderen Designs die Beispiel-Säule kleiner und mittig zeigen
+    const small = (this._config.layout || "maxi") !== "stele";
+    card.style.maxWidth = small ? "300px" : "";
+    card.style.margin = small ? "0 auto" : "";
     if (tag) return;
     // eigene Zeile über der Vorschau (überdeckt nichts), in der Akzentfarbe von Home Assistant
-    card.insertAdjacentHTML("afterbegin", `<div class="lm-demo" style="background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);font:600 13px/1.3 Arial,sans-serif;padding:6px 12px;text-align:center;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0;">Beispiel – bitte im Editor eine Haltestelle wählen</div>`);
+    card.insertAdjacentHTML("afterbegin", `<div class="lm-demo" style="background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);font:600 13px/1.3 Arial,sans-serif;padding:6px 10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0;">Beispiel – bitte Haltestelle wählen</div>`);
   }
 
   /* Einmal pro Sekunde neu berechnen, auch ohne neue Daten: Countdown, Wechsel Ziel/Hinweis (Mini, Midi)
@@ -1096,7 +1100,7 @@ class LinzMonitorCombined extends HTMLElement {
       if (isCancelled) timeHtml = `<span style="text-decoration: line-through;">${d.scheduled}</span>`; 
       else if (isNow) timeHtml = `0<span class='min-small'>'</span>`; 
       else if (d.isGone) timeHtml = `${d.scheduled}`;
-      else if (this._config.time_format === "absolute" || d.countdown >= 45) timeHtml = d.scheduled;
+      else if (this._config.time_format === "absolute" || d.is_realtime === false || d.countdown >= 45) timeHtml = d.scheduled;   // ohne Echtzeit: Uhrzeit laut Fahrplan
       else timeHtml = `${d.countdown}<span class='min-small'>'</span>`;
       
       const finalTimeContent = delayHtml + timeHtml;
@@ -1280,9 +1284,9 @@ class LinzMonitorCombined extends HTMLElement {
       } else if (d.isGone) {
          timeVal = `<span class="gone-txt">${d.scheduled}</span>`;
          metaVal = "";
-      } else if (this._config.time_format === "absolute" || d.countdown >= 45) {
-         timeVal = d.scheduled;
-         metaVal = (this._config.time_format === "absolute" && d.countdown < 45 && !d.isGone && !isNow) ? `in ${d.countdown} Min` : ""; 
+      } else if (this._config.time_format === "absolute" || d.is_realtime === false || d.countdown >= 45) {
+         timeVal = d.scheduled;   // ohne Echtzeit: Uhrzeit laut Fahrplan
+         metaVal = ((this._config.time_format === "absolute" || d.is_realtime === false) && d.countdown < 45 && !d.isGone && !isNow) ? `in ${d.countdown} Min` : ""; 
       } else {
          timeVal = `${d.countdown}<span class="min-u">Min</span>`;
       }
@@ -1469,7 +1473,7 @@ class LinzMonitorCombined extends HTMLElement {
 
       if (isCancelled) setTime(`<span style="text-decoration: line-through; color: #ff5252; opacity: 0.9;">${d.scheduled}</span>`);
       else if (isNow) setTime(`<div style="display:flex;justify-content:flex-end;" title="Abfahrt jetzt"><ha-icon icon="${vehicleIcon(d.line)}" style="--mdc-icon-size:22px;color:${LINE_COLORS[cleanL] || "#4caf50"};"></ha-icon></div>`);
-      else if (this._config.time_format === "absolute" || d.isGone || d.countdown >= 45) setTime(`${delayText}${d.scheduled}`);
+      else if (this._config.time_format === "absolute" || d.is_realtime === false || d.isGone || d.countdown >= 45) setTime(`${delayText}${d.scheduled}`);   // ohne Echtzeit: Uhrzeit laut Fahrplan
       else setTime(`${delayText}${d.countdown}<span style="font-size:${TIME_S-3}px;opacity:0.6;margin-left:2px">Min</span>`);
 
       const destEl = row.querySelector(".dest-text");
@@ -1626,7 +1630,7 @@ class LinzMonitorCombined extends HTMLElement {
 
       if (isCancelled) setTime(`<span style="text-decoration: line-through; color: #ff5252; opacity: 0.9;">${d.scheduled}</span>`);
       else if (isNow) setTime(`<div style="display:flex;justify-content:flex-end;" title="Abfahrt jetzt"><ha-icon icon="${vehicleIcon(d.line)}" style="--mdc-icon-size:${Math.round(B_SIZE*0.9)}px;color:${LINE_COLORS[cleanL] || "#4caf50"};"></ha-icon></div>`);
-      else if (this._config.time_format === "absolute" || d.isGone || d.countdown >= 45) setTime(`${delayText}${d.scheduled}`);
+      else if (this._config.time_format === "absolute" || d.is_realtime === false || d.isGone || d.countdown >= 45) setTime(`${delayText}${d.scheduled}`);   // ohne Echtzeit: Uhrzeit laut Fahrplan
       else setTime(`${delayText}${d.countdown}`);
 
       const destEl = row.querySelector(".dest-text");
@@ -1704,8 +1708,9 @@ class LinzMonitorCombined extends HTMLElement {
     const compact = this._config.stele_compact === true;
     const showLabels = this._config.stele_labels !== false;
 
-    if (!this.querySelector("ha-card") || this._currentLayout !== 'stele') {
+    if (!this.querySelector("ha-card") || this._currentLayout !== 'stele' || this._steleDemo !== !!this._demo) {
       this._currentLayout = 'stele';
+      this._steleDemo = !!this._demo;
       this._steleDrawn = [];
       this.innerHTML = `
         <style>
@@ -1782,7 +1787,7 @@ class LinzMonitorCombined extends HTMLElement {
               ${compact ? `` : `
               <div class="st-foot">
                 ${this._config.stele_footer_image ? `<img src="${esc(this._config.stele_footer_image)}" alt="">` : `<div class="st-source">Datenquelle: linzag.at</div>`}
-                ${this._config.stele_clock !== false && this._config.stele_info_row !== true ? `<div class="st-clock" id="clock"></div>` : ``}
+                ${!this._demo && this._config.stele_clock !== false && this._config.stele_info_row !== true ? `<div class="st-clock" id="clock"></div>` : ``}
               </div>`}
             </div>
           </div>
@@ -1814,10 +1819,10 @@ class LinzMonitorCombined extends HTMLElement {
     //   6-21 Ziel bzw. Sonderinformation (16 Felder, läuft Feld für Feld, wenn zu lang)
     //   22-24 Abfahrtsminuten (rechtsbündig, max. 99 – wie an der echten Anzeige)
     // Bereits abgefahrene Fahrten zeigt die echte Anzeige nicht.
-    const count = Math.max(1, Number(this._config.anzahl) || 4);
+    const count = this._demo ? 5 : Math.max(1, Number(this._config.anzahl) || 4);   // Beispiel: 4 Abfahrten + Info-Zeile
     // Die echte Anzeige zeigt nur Abfahrten bis 99 Minuten
     // Letzte Zeile optional mit Datum, Uhrzeit und Temperatur
-    const infoRow = this._config.stele_info_row === true;
+    const infoRow = this._demo || this._config.stele_info_row === true;   // Beispiel: immer mit Info-Zeile
     const depRows = infoRow ? count - 1 : count;
     const upcoming = departures.filter(d => !d.isGone && !(typeof d.countdown === "number" && d.countdown > 99));
     const visible = this._steleOnce(upcoming, depRows);
@@ -2105,7 +2110,7 @@ class LinzMonitorCombined extends HTMLElement {
       let time;
       if (cancelled) time = d.scheduled ? { n: d.scheduled, unit: "" } : { text: "" };   // Ausfall: reguläre Abfahrtszeit laut Fahrplan
       else if (isNow) time = c.led_now === "stars" ? { stars: true } : { text: "sofort" };
-      else if (c.time_format === "absolute" || d.countdown >= 60) time = { n: d.scheduled || "", unit: "" };
+      else if (c.time_format === "absolute" || d.is_realtime === false || d.countdown >= 60) time = { n: d.scheduled || "", unit: "" };   // ohne Echtzeit: Uhrzeit laut Fahrplan
       else time = { n: String(d.countdown), unit: "min" };
       if (!cancelled && !isNow) { const dv = this._delayValue(d); if (dv) time.delay = dv; }
       const line = String(this._getRouteName(d) || d.line || "");

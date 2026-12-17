@@ -1,9 +1,17 @@
 {
   "config": {
     "step": {
-      "user": {
-        "title": "Abfahrtsmonitor Linz – Stop",
-        "description": "How would you like to search?",
+      "pick": {
+        "title": "Abfahrtsmonitor Linz – stop",
+        "description": "Just start typing – the list immediately shows matching stops only. Not listed? Type the name and submit to search at LINZ AG.",
+        "data": {
+          "stop": "Stop",
+          "map": "Search on the map instead"
+        }
+      },
+      "search_menu": {
+        "title": "Abfahrtsmonitor Linz – find stop",
+        "description": "The list of all stops could not be loaded right now. How would you like to search?",
         "menu_options": {
           "text_search": "Search by name (Text)",
           "map_search": "Search on map (Radius)"
@@ -33,7 +41,8 @@
     },
     "error": {
       "cannot_connect": "Connection failed.",
-      "no_stops_found": "No stations found."
+      "no_stops_found": "No stations found.",
+      "no_stop_selected": "Please choose a stop."
     },
     "abort": {
       "already_configured": "Station is already configured."
