@@ -852,7 +852,11 @@ class LinzMonitorCombined extends HTMLElement {
     const card = this.querySelector("ha-card");
     if (!card) return;
     let tag = card.querySelector(":scope > .lm-demo");
-    if (!this._demo) { if (tag) tag.remove(); return; }
+    if (!this._demo) { if (tag) tag.remove(); card.style.maxWidth = ""; card.style.margin = ""; return; }
+    // Bei den anderen Designs die Beispiel-Säule kleiner und mittig zeigen
+    const small = (this._config.layout || "maxi") !== "stele";
+    card.style.maxWidth = small ? "300px" : "";
+    card.style.margin = small ? "0 auto" : "";
     if (tag) return;
     // eigene Zeile über der Vorschau (überdeckt nichts), in der Akzentfarbe von Home Assistant
     card.insertAdjacentHTML("afterbegin", `<div class="lm-demo" style="background:var(--primary-color,#03a9f4);color:var(--text-primary-color,#fff);font:600 13px/1.3 Arial,sans-serif;padding:6px 12px;text-align:center;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0;">Beispiel – bitte im Editor eine Haltestelle wählen</div>`);
