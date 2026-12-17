@@ -1,3 +1,4 @@
+import time
 import aiohttp
 import voluptuous as vol
 import logging
@@ -87,11 +88,123 @@ class LinzAGFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             
         return stop_id
 
+    # Mittelpunkt Linz und Umkreis für die Liste aller Haltestellen des Netzes
+    ALL_CENTER = (48.3064, 14.2858)
+    ALL_RADIUS = 25000
+    ALL_CACHE_SECONDS = 6 * 3600
+
+    async def _load_all_stops(self):
+        """Holt einmal alle Haltestellen im Raum Linz (eine Abfrage, ca. 250 kB) und merkt sie sich 6 Stunden."""
+        cache = self.hass.data.setdefault(f"{DOMAIN}_stop_list", {})
+        if cache.get("stops") and time.time() - cache.get("at", 0) < self.ALL_CACHE_SECONDS:
+            return cache["stops"]
+        lat, lon = self.ALL_CENTER
+        params = {
+            "sessionID": "0",
+            "locationServerActive": "1",
+            "outputFormat": "JSON",
+            "coord": f"{lon}:{lat}:WGS84[dd.ddddd]",
+            "max": "5000",
+            "inclFilter": "1",
+            "type_1": "STOP",
+            "radius_1": str(self.ALL_RADIUS),
+        }
+        try:
+            data = await self._get_json("https://www.linzag.at/static/XML_COORD_REQUEST", params)
+        except Exception as err:  # noqa: BLE001 – Liste ist nur eine Komfortfunktion
+            _LOGGER.warning("Linz AG: Haltestellenliste nicht abrufbar (%s)", err)
+            return None
+        pins = (data or {}).get("pins", [])
+        if isinstance(pins, dict):
+            pins = [pins]
+        raw = []
+        for p in pins:
+            if str(p.get("type", "")).upper() != "STOP":
+                continue
+            stop_id = self._extract_stop_id(p)
+            full = p.get("desc") or p.get("name")
+            if stop_id and full:
+                raw.append((str(stop_id), full, self._clean_name(full)))
+        if not raw:
+            return None
+        # Gleich lautende Namen (z. B. "Hauptplatz") mit dem Ort unterscheiden
+        counts = {}
+        for _, _, clean in raw:
+            counts[clean] = counts.get(clean, 0) + 1
+        stops, seen = {}, set()
+        for stop_id, full, clean in raw:
+            label = clean
+            if counts[clean] > 1 and "," in full:
+                label = f"{clean} ({full.split(',')[0].strip()})"
+            if stop_id in stops or label in seen:
+                continue
+            seen.add(label)
+            stops[stop_id] = {"display": label, "clean": clean}
+        cache["stops"], cache["at"] = stops, time.time()
+        return stops
+
     async def async_step_user(self, user_input=None):
-        """Erster Schritt: Auswahl zwischen Text- und Kartensuche."""
+        """Erster Schritt: Liste aller Haltestellen mit Suchfeld; ohne Liste die bisherige Auswahl."""
+        stops = await self._load_all_stops()
+        if not stops:
+            return await self.async_step_search_menu()
+        self.found_stops = stops
+        return await self.async_step_pick()
+
+    async def async_step_search_menu(self, user_input=None):
+        """Ausweichweg: Auswahl zwischen Text- und Kartensuche."""
         return self.async_show_menu(
-            step_id="user",
+            step_id="search_menu",
             menu_options=["text_search", "map_search"]
+        )
+
+    async def async_step_pick(self, user_input=None):
+        """Eine Haltestelle aus der Liste wählen – Tippen filtert die Liste sofort."""
+        errors = {}
+        if user_input is not None:
+            if user_input.get("map"):
+                return await self.async_step_map_search()
+            value = str(user_input.get("stop") or "").strip()
+            if value in self.found_stops:
+                return await self._create_for(value)
+            if value:
+                # Nicht aus der Liste gewählt: als Suchbegriff bei der LINZ AG nachsehen
+                error = await self._search_api_text(value)
+                if not error:
+                    return await self.async_step_select()
+                errors["base"] = error
+            else:
+                errors["base"] = "no_stop_selected"
+
+        options = [
+            selector.SelectOptionDict(value=stop_id, label=info["display"])
+            for stop_id, info in sorted(self.found_stops.items(), key=lambda kv: kv[1]["display"].lower())
+        ]
+        return self.async_show_form(
+            step_id="pick",
+            data_schema=vol.Schema({
+                vol.Optional("stop"): selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        options=options,
+                        custom_value=True,
+                        sort=False,
+                        mode=selector.SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Optional("map", default=False): selector.BooleanSelector(),
+            }),
+            errors=errors,
+        )
+
+    async def _create_for(self, stop_id):
+        """Eintrag für die gewählte Haltestelle anlegen."""
+        stop_info = self.found_stops[stop_id]
+        # Doppelte Einrichtung derselben Haltestelle verhindern
+        await self.async_set_unique_id(str(stop_id))
+        self._abort_if_unique_id_configured()
+        return self.async_create_entry(
+            title=stop_info["clean"],
+            data={"stop_id": stop_id, "name": stop_info["clean"]}
         )
 
     async def _search_api_text(self, search_term):
@@ -245,17 +358,7 @@ class LinzAGFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_select(self, user_input=None):
         """Schritt 3: Das Dropdown-Menü mit den gefundenen Haltestellen."""
         if user_input is not None:
-            stop_id = user_input["stop_id"]
-            stop_info = self.found_stops[stop_id]
-
-            # Doppelte Einrichtung derselben Haltestelle verhindern
-            await self.async_set_unique_id(str(stop_id))
-            self._abort_if_unique_id_configured()
-            
-            return self.async_create_entry(
-                title=stop_info["clean"],
-                data={"stop_id": stop_id, "name": stop_info["clean"]}
-            )
+            return await self._create_for(user_input["stop_id"])
 
         dropdown_options = {
             stop_id: info["display"] for stop_id, info in self.found_stops.items()
