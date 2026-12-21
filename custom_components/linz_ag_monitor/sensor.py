@@ -2,7 +2,7 @@ import logging
 import asyncio
 import aiohttp
 import random
-from datetime import timedelta
+from datetime import date, timedelta
 from homeassistant.util import slugify
 import homeassistant.util.dt as dt_util
 from homeassistant.components.sensor import SensorEntity
@@ -10,6 +10,20 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, CoordinatorEntity, UpdateFailed
 
 _LOGGER = logging.getLogger(__name__)
+
+# Umbenannte Haltestellen: alter Name (klein) -> (neuer Name, gültig ab)
+# Fernheizkraftwerk heißt ab 4.1.2027 "Energiepark Linz"
+RENAMED_STOPS = {
+    "fernheizkraftwerk": ("Energiepark Linz", date(2027, 1, 4)),
+}
+
+
+def current_stop_name(name):
+    """Zeigt bei umbenannten Haltestellen ab dem Stichtag den neuen Namen."""
+    entry = RENAMED_STOPS.get(str(name or "").strip().lower())
+    if entry and dt_util.now().date() >= entry[1]:
+        return entry[0]
+    return name
 
 # Temperatur am Ort der Haltestelle (Open-Meteo, frei ohne Schlüssel)
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
@@ -68,6 +82,7 @@ class LinzAGCoordinator(DataUpdateCoordinator):
         # Zertifikat ausliefert, wird (mit Warnung im Log) ohne Prüfung weitergemacht.
         self._ssl_verify = True
         self._stop_id = stop_id
+        self._api_stop_id = api_stop_id
         self.stop_name = name
         self._url = "https://www.linzag.at/static/XML_DM_REQUEST"
         self._params = {
@@ -201,6 +216,11 @@ class LinzAGCoordinator(DataUpdateCoordinator):
             now = dt_util.now()
             departures = []
             my_station_clean = self._clean_name(self.stop_name).lower()
+            # Umbenannte Haltestellen: alter und neuer Name gelten als "eigene Haltestelle"
+            my_names = {my_station_clean}
+            for old, (new, _since) in RENAMED_STOPS.items():
+                if my_station_clean in (old, new.lower()):
+                    my_names |= {old, new.lower()}
 
             for event in events:
                 if not isinstance(event, dict):
@@ -224,8 +244,9 @@ class LinzAGCoordinator(DataUpdateCoordinator):
                 raw_direction = trans.get("destination", {}).get("name", "Unbekannt")
                 direction_clean = self._clean_name(raw_direction)
 
-                # Eigene Haltestelle als Richtung herausfiltern
-                if direction_clean.lower() == my_station_clean:
+                # Eigene Haltestelle als Richtung herausfiltern (nach Name oder Haltestellen-ID)
+                dest_id = str(trans.get("destination", {}).get("id", "") or "")
+                if direction_clean.lower() in my_names or (dest_id and dest_id.split(":")[-1] == str(self._api_stop_id)):
                     continue
 
                 # Infos und Störungsmeldungen sammeln
@@ -326,9 +347,9 @@ class LinzAGDepartureSensor(CoordinatorEntity, SensorEntity):
             return {
                 "departureList": self.coordinator.data[:100], 
                 "stop_id": self._stop_id,
-                "stop_name": self._name,
-                "station": self._name,
-                "station_name": self._name,
+                "stop_name": current_stop_name(self._name),
+                "station": current_stop_name(self._name),
+                "station_name": current_stop_name(self._name),
                 "last_update": dt_util.now().strftime("%H:%M:%S"),
                 "temperature": self.coordinator.temperature,
             }
