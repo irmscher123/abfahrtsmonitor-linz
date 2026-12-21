@@ -26,11 +26,11 @@ const STANDARD_ROUTES = {
   '11': ['Pichlinger See','Sporthalle Leonding'],
   '12': ['Karlhof', 'Hafenportal', 'Auwiesen'], 
   '13': ['Karlhof', 'Pichlinger See'], 
-  '17': ['Hitzing', 'Fernheizkraftwerk'], 
-  '19': ['Pichlinger See', 'Fernheizkraftwerk'], 
+  '17': ['Hitzing', 'Fernheizkraftwerk', 'Energiepark Linz'], 
+  '19': ['Pichlinger See', 'Fernheizkraftwerk', 'Energiepark Linz'], 
   '25': ['Oed', 'Karlhof'],
   '26': ['St. Margarethen', 'Stadion'], 
-  '27': ['Fernheizkraftwerk', 'Chemiepark'],
+  '27': ['Fernheizkraftwerk', 'Energiepark Linz', 'Chemiepark'],
   '33': ['Riesenhof', 'Pleschinger See'], 
   '33a': ['Rudolfstraße', 'Plesching'],
   '38': ['Rudolfstraße', 'Jäger im Tal'], 
@@ -41,7 +41,7 @@ const STANDARD_ROUTES = {
   '70': ['Stadtfriedhof', 'Schiffswerft'],
   '71': ['Baintwiese', 'Industriezeile'], 
   '72': ['Schiffswerft', 'Stadtfriedhof'],
-  '73': ['Fernheizkraftwerk', 'Baintwiese'], 
+  '73': ['Fernheizkraftwerk', 'Energiepark Linz', 'Baintwiese'], 
   '77': ['Universität', 'Hauptbahnhof', 'Universität Nord'],
   '108': ['Simonystraße', 'Lunzerstraße Ost']
 };
