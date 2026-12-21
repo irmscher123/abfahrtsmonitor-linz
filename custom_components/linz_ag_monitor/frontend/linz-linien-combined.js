@@ -48,7 +48,7 @@ const STANDARD_ROUTES = {
 
 
 /* Haltestellen-Schild (österreichisches Verkehrszeichen „Haltestelle“), selbst gezeichnet – kein Nachladen von fremden Servern */
-const STOP_SIGN = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='47' fill='%23ffd21f' stroke='%23008c4a' stroke-width='9'/%3E%3Cpath d='M31 24h11v21h16V24h11v52H58V55H42v21H31z' fill='%23008c4a'/%3E%3C/svg%3E";
+const STOP_SIGN = "data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='45' fill='%23ffd21f' stroke='%23008c4a' stroke-width='9'/%3E%3Cpath d='M31 24h11v21h16V24h11v52H58V55H42v21H31z' fill='%23008c4a'/%3E%3C/svg%3E";
 
 /* Fahrzeug-Symbol je Linie (für "Abfahrt jetzt" in Midi und Mini)
    1–9, 50, N82, N84 = Straßenbahn · 40–49 = Oberleitungsbus · 101–199, N83 = Citybus · sonst Autobus */
