@@ -2260,13 +2260,14 @@ class LinzMonitorCombined extends HTMLElement {
     for (const [list, color] of layers) {
       if (!list.length) continue;
       ctx.fillStyle = color;
-      ctx.globalAlpha = round ? 0.18 : 0.22;           // Leuchthof (bei runden Punkten schmaler, damit sie nicht zu Blöcken verschmelzen)
+      const big = !(this._lwG && this._lwG.ld);       // feine Schrift: Striche nur 1 Punkt breit -> größere Punkte
+      ctx.globalAlpha = round ? (big ? 0.24 : 0.18) : 0.22;   // Leuchthof (bei runden Punkten schmaler, damit sie nicht zu Blöcken verschmelzen)
       ctx.beginPath();
-      for (const [x, y] of list) dot(ctx, x, y, round ? 1.2 : 1.5);
+      for (const [x, y] of list) dot(ctx, x, y, round ? (big ? 1.4 : 1.2) : 1.5);
       ctx.fill();
       ctx.globalAlpha = 1;                             // leuchtender Punkt
       ctx.beginPath();
-      for (const [x, y] of list) dot(ctx, x, y, 0.8);
+      for (const [x, y] of list) dot(ctx, x, y, round && big ? 0.98 : 0.8);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -2524,8 +2525,9 @@ class LinzMonitorCombined extends HTMLElement {
       ? (x, y, f) => { const r = Math.min(dx, dy) * f / 2; ctx.moveTo(x * dx + dx / 2 + r, y * dy + dy / 2); ctx.arc(x * dx + dx / 2, y * dy + dy / 2, r, 0, Math.PI * 2); }
       : (x, y, f) => ctx.rect(x * dx + dx * (1 - f) / 2, y * dy + dy * (1 - f) / 2, dx * f, dy * f);
     ctx.fillStyle = color;
-    ctx.globalAlpha = round ? 0.18 : 0.22; ctx.beginPath(); for (const [x, y] of list) dot(x, y, round ? 1.2 : 1.5); ctx.fill();
-    ctx.globalAlpha = 1;    ctx.beginPath(); for (const [x, y] of list) dot(x, y, 0.8); ctx.fill();
+    const big = !(this._lwG && this._lwG.ld);         // feine Schrift: größere Punkte (wie auf der Tafel)
+    ctx.globalAlpha = round ? (big ? 0.24 : 0.18) : 0.22; ctx.beginPath(); for (const [x, y] of list) dot(x, y, round ? (big ? 1.4 : 1.2) : 1.5); ctx.fill();
+    ctx.globalAlpha = 1;    ctx.beginPath(); for (const [x, y] of list) dot(x, y, round && big ? 0.98 : 0.8); ctx.fill();
   }
 
   /* Eine LED-Zeile zeichnen: 24 Felder mit je 8 x 16 LED-Plättchen, 8x16-LED-Schrift */
