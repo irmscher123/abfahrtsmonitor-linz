@@ -2040,7 +2040,7 @@ class LinzMonitorCombined extends HTMLElement {
   _lwGeo() {
     if (this._config.led_font === "linzdot" || this._config.led_font === "lightdot")
       return { ld: true, round: true, rowH: 13, gap: 5, cols: 300, lineR: 29, sufGap: 2, destX: 44, unit: 9, warnW: 16, warnY: 0, tinyY: 8, starA: 20, starB: 9, aspect: 1 };
-    return { ld: false, rowH: LW_ROW_H, gap: LW_GAP, cols: LW_COLS, lineR: LW_LINE_R, destX: LW_DEST_X, sufGap: 1, unit: 6, warnW: LW_WARN_W, warnY: 0, tinyY: 2, starA: 13, starB: 5, aspect: LW_ASPECT };
+    return { ld: false, round: true, rowH: LW_ROW_H, gap: LW_GAP, cols: LW_COLS, lineR: LW_LINE_R, destX: LW_DEST_X, sufGap: 1, unit: 6, warnW: LW_WARN_W, warnY: 0, tinyY: 2, starA: 13, starB: 5, aspect: LW_ASPECT };
   }
 
   _renderLedMatrix(state, departures) {
@@ -2251,7 +2251,7 @@ class LinzMonitorCombined extends HTMLElement {
       const gc = g.getContext("2d");
       gc.fillStyle = "#161616"; gc.fillRect(0, 0, cw, ch);
       gc.beginPath();
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dot(gc, x, y, round ? 0.78 : 0.7);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dot(gc, x, y, round ? 0.72 : 0.7);
       gc.fillStyle = "#2a2a2a"; gc.fill();
       cv._lwGrid = g; cv._lwGridKey = gridKey;
     }
@@ -2260,13 +2260,13 @@ class LinzMonitorCombined extends HTMLElement {
     for (const [list, color] of layers) {
       if (!list.length) continue;
       ctx.fillStyle = color;
-      ctx.globalAlpha = 0.22;                          // Leuchthof
+      ctx.globalAlpha = round ? 0.18 : 0.22;           // Leuchthof (bei runden Punkten schmaler, damit sie nicht zu Blöcken verschmelzen)
       ctx.beginPath();
-      for (const [x, y] of list) dot(ctx, x, y, 1.5);
+      for (const [x, y] of list) dot(ctx, x, y, round ? 1.2 : 1.5);
       ctx.fill();
       ctx.globalAlpha = 1;                             // leuchtender Punkt
       ctx.beginPath();
-      for (const [x, y] of list) dot(ctx, x, y, round ? 0.92 : 0.8);
+      for (const [x, y] of list) dot(ctx, x, y, 0.8);
       ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -2524,8 +2524,8 @@ class LinzMonitorCombined extends HTMLElement {
       ? (x, y, f) => { const r = Math.min(dx, dy) * f / 2; ctx.moveTo(x * dx + dx / 2 + r, y * dy + dy / 2); ctx.arc(x * dx + dx / 2, y * dy + dy / 2, r, 0, Math.PI * 2); }
       : (x, y, f) => ctx.rect(x * dx + dx * (1 - f) / 2, y * dy + dy * (1 - f) / 2, dx * f, dy * f);
     ctx.fillStyle = color;
-    ctx.globalAlpha = 0.22; ctx.beginPath(); for (const [x, y] of list) dot(x, y, 1.5); ctx.fill();
-    ctx.globalAlpha = 1;    ctx.beginPath(); for (const [x, y] of list) dot(x, y, round ? 0.92 : 0.8); ctx.fill();
+    ctx.globalAlpha = round ? 0.18 : 0.22; ctx.beginPath(); for (const [x, y] of list) dot(x, y, round ? 1.2 : 1.5); ctx.fill();
+    ctx.globalAlpha = 1;    ctx.beginPath(); for (const [x, y] of list) dot(x, y, 0.8); ctx.fill();
   }
 
   /* Eine LED-Zeile zeichnen: 24 Felder mit je 8 x 16 LED-Plättchen, 8x16-LED-Schrift */
