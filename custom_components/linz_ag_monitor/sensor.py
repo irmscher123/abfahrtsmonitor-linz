@@ -208,6 +208,11 @@ class LinzAGCoordinator(DataUpdateCoordinator):
                 )
                 self._ssl_verify = False
                 data = await self._fetch()
+            except (asyncio.TimeoutError, aiohttp.ClientError) as err:
+                # Kurzer Aussetzer bei der LINZ AG: einmal nach 3 Sekunden neu versuchen
+                _LOGGER.debug("Linz AG %s: erster Abruf fehlgeschlagen (%s), neuer Versuch", self.stop_name, self._describe(err))
+                await asyncio.sleep(3)
+                data = await self._fetch()
 
             events = data.get("stopEvents", [])
             if self._coord is None:
@@ -284,9 +289,20 @@ class LinzAGCoordinator(DataUpdateCoordinator):
 
         except UpdateFailed:
             raise
+        except (asyncio.TimeoutError, aiohttp.ClientError) as e:
+            # Home Assistant meldet das einmal pro Ausfall im Protokoll und "wieder erreichbar", sobald es klappt
+            raise UpdateFailed(f"LINZ AG nicht erreichbar ({self.stop_name}): {self._describe(e)}") from e
         except Exception as e:
-            _LOGGER.error("Linz AG Sensor Fehler: %s", e)
-            raise UpdateFailed(f"Fehler beim Abrufen der Daten: {e}")
+            _LOGGER.exception("Linz AG %s: unerwarteter Fehler beim Auswerten der Abfahrten", self.stop_name)
+            raise UpdateFailed(f"Fehler beim Auswerten der Abfahrten ({self.stop_name}): {self._describe(e)}") from e
+
+    @staticmethod
+    def _describe(err):
+        """Lesbare Fehlerbeschreibung, auch wenn die Ausnahme keinen Text hat (z. B. Zeitüberschreitung)."""
+        if isinstance(err, asyncio.TimeoutError):
+            return "keine Antwort innerhalb von 15 Sekunden"
+        text = str(err).strip()
+        return f"{type(err).__name__}: {text}" if text else type(err).__name__
 
 
 class LinzAGDepartureSensor(CoordinatorEntity, SensorEntity):
